@@ -38,6 +38,36 @@ function durationOrder(d: string): number {
   return m ? parseInt(m[1], 10) : 999;
 }
 
+function IconInfo() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2" />
+      <line x1="12" y1="11" x2="12" y2="16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="12" cy="7.5" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
+
+function IconExternal() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M14 4h6v6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20 4 10 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function IconDownload() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M12 3v11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="m6 10 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 21h16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export default function Home() {
   const [tours, setTours] = useState<Tour[]>([]);
   const [source, setSource] = useState<string>("");
@@ -314,7 +344,7 @@ export default function Home() {
                 />
               )}
               <span className="thumb-info" aria-hidden="true">
-                ⓘ
+                <IconInfo />
               </span>
             </div>
             <div className="badges">
@@ -338,15 +368,35 @@ export default function Home() {
             </dl>
             <p className="price">{formatPrice(t.price)}</p>
             <div className="actions">
-              <button type="button" className="info-btn" onClick={() => openTour(t)}>
-                ⓘ Xem chi tiết
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={`Xem chi tiết tour ${t.name}`}
+                title="Xem chi tiết"
+                onClick={() => openTour(t)}
+              >
+                <IconInfo />
               </button>
-              <a href={t.url} target="_blank" rel="noopener noreferrer">
-                Xem tour →
+              <a
+                className="icon-btn"
+                href={t.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Xem tour ${t.name} trên vnexpresstour.com`}
+                title="Xem tour"
+              >
+                <IconExternal />
               </a>
               {t.programUrl && (
-                <a href={t.programUrl} target="_blank" rel="noopener noreferrer">
-                  Tải chương trình ↓
+                <a
+                  className="icon-btn"
+                  href={t.programUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Tải chương trình tour ${t.name}`}
+                  title="Tải chương trình"
+                >
+                  <IconDownload />
                 </a>
               )}
             </div>
@@ -516,12 +566,26 @@ export default function Home() {
               )}
 
               <div className="actions modal-actions">
-                <a href={selected.url} target="_blank" rel="noopener noreferrer">
-                  Xem tour trên vnexpresstour.com →
+                <a
+                  className="icon-btn"
+                  href={selected.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Xem tour ${selected.name} trên vnexpresstour.com`}
+                  title="Xem tour trên vnexpresstour.com"
+                >
+                  <IconExternal />
                 </a>
                 {selected.programUrl && (
-                  <a href={selected.programUrl} target="_blank" rel="noopener noreferrer">
-                    Tải chương trình ↓
+                  <a
+                    className="icon-btn"
+                    href={selected.programUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Tải chương trình tour ${selected.name}`}
+                    title="Tải chương trình"
+                  >
+                    <IconDownload />
                   </a>
                 )}
               </div>

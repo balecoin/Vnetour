@@ -13,6 +13,10 @@ export type Tour = {
   programUrl: string | null;
   combo: boolean;
   image: string | null;
+  code: string | null;
+  intro: string | null;
+  itinerary: { day: string; text: string }[];
+  notes: string[];
 };
 
 export type ToursResult = {
@@ -35,6 +39,14 @@ function normalizeLocal(raw: unknown): Tour[] {
     programUrl: t.programUrl ?? null,
     combo: Boolean(t.combo),
     image: typeof t.image === "string" && t.image ? t.image : null,
+    code: typeof t.code === "string" && t.code ? t.code : null,
+    intro: typeof t.intro === "string" && t.intro ? t.intro : null,
+    itinerary: Array.isArray(t.itinerary)
+      ? t.itinerary
+          .filter((d) => d && typeof d.day === "string" && typeof d.text === "string")
+          .map((d) => ({ day: d.day, text: d.text }))
+      : [],
+    notes: Array.isArray(t.notes) ? t.notes.filter((n) => typeof n === "string") : [],
   }));
 }
 
@@ -57,6 +69,12 @@ export async function loadTours(): Promise<ToursResult> {
       programUrl: r.program_url ? String(r.program_url) : null,
       combo: Number(r.combo ?? 0) === 1,
       image: r.image ? String(r.image) : null,
+      // Chi tiết (mã tour, giới thiệu, lịch trình, lưu ý) chỉ có trong file local,
+      // bảng Turso hiện chưa có các cột này.
+      code: null,
+      intro: null,
+      itinerary: [],
+      notes: [],
     }));
     return { tours, source: "turso", count: tours.length };
   }

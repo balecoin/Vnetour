@@ -53,6 +53,44 @@ export default function Home() {
   const [onlyCombo, setOnlyCombo] = useState(false);
   const [sort, setSort] = useState<SortKey>("price-asc");
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Tour | null>(null);
+  const [detailsCache, setDetailsCache] = useState<Record<number, Tour>>({});
+  const [detailsLoading, setDetailsLoading] = useState(false);
+
+  // Mở popup và tải chi tiết (giới thiệu, lịch trình, lưu ý) khi chưa có trong bộ nhớ.
+  async function openTour(t: Tour) {
+    setSelected(t);
+    if (detailsCache[t.stt]) return;
+    setDetailsLoading(true);
+    try {
+      const r = await fetch(`/api/tours/${t.stt}`);
+      const d = await r.json();
+      if (d.tour) {
+        setDetailsCache((c) => ({ ...c, [t.stt]: d.tour }));
+        setSelected((prev) =>
+          prev && prev.stt === t.stt ? { ...prev, ...d.tour } : prev
+        );
+      }
+    } catch {
+      // Lỗi tải chi tiết: popup vẫn mở với thông tin cơ bản và link gốc.
+    } finally {
+      setDetailsLoading(false);
+    }
+  }
+
+  // Đóng popup bằng phím Esc, khóa cuộn trang nền khi popup mở.
+  useEffect(() => {
+    if (!selected) return;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelected(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [selected]);
 
   useEffect(() => {
     fetch("/api/tours")
@@ -117,6 +155,10 @@ export default function Home() {
   function goToPage(p: number) {
     setPage(Math.min(Math.max(1, p), totalPages));
     document.getElementById("list")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function isSectionHeading(line: string): boolean {
+    return line.length <= 45 && line === line.toUpperCase() && /[A-ZÀ-Ỹ]/.test(line);
   }
 
   function resetFilters() {
@@ -245,7 +287,16 @@ export default function Home() {
       <section className="grid" id="list">
         {pageTours.map((t) => (
           <article key={t.stt} className="card">
-            <div className="thumb">
+            <div
+              className="thumb"
+              role="button"
+              tabIndex={0}
+              aria-label={`Xem chi tiết tour ${t.name}`}
+              onClick={() => openTour(t)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") openTour(t);
+              }}
+            >
               <span className="thumb-fallback">{t.destination || "VNExpress Tour"}</span>
               {t.image && (
                 <img
@@ -257,6 +308,9 @@ export default function Home() {
                   }}
                 />
               )}
+              <span className="thumb-info" aria-hidden="true">
+                ⓘ
+              </span>
             </div>
             <div className="badges">
               {t.combo && <span className="badge combo">COMBO</span>}
@@ -279,6 +333,9 @@ export default function Home() {
             </dl>
             <p className="price">{formatPrice(t.price)}</p>
             <div className="actions">
+              <button type="button" className="info-btn" onClick={() => openTour(t)}>
+                ⓘ Xem chi tiết
+              </button>
               <a href={t.url} target="_blank" rel="noopener noreferrer">
                 Xem tour →
               </a>
@@ -341,6 +398,132 @@ export default function Home() {
         Dữ liệu: vnexpresstour.com (29/11/2026) — Google Sheet “VNExpress Tour - Phan tich
         29-11-2026”. Giá trên web là giá hiển thị, liên hệ nhà tour để báo giá chính xác.
       </footer>
+
+      {selected && (
+        <div
+          className="modal-overlay"
+          role="presentation"
+          onClick={() => setSelected(null)}
+        >
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={selected.name}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="modal-close"
+              aria-label="Đóng"
+              onClick={() => setSelected(null)}
+            >
+              ×
+            </button>
+            {selected.image && (
+              <img className="modal-thumb" src={selected.image} alt={selected.name} />
+            )}
+            <div className="modal-body">
+              <div className="badges">
+                {selected.combo && <span className="badge combo">COMBO</span>}
+                {selected.price === null && (
+                  <span className="badge contact">Liên hệ báo giá</span>
+                )}
+              </div>
+              <h2>{selected.name}</h2>
+              <dl className="modal-info">
+                {selected.code && (
+                  <div>
+                    <dt>Mã tour</dt>
+                    <dd>{selected.code}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Điểm đến</dt>
+                  <dd>{selected.destination || "—"}</dd>
+                </div>
+                <div>
+                  <dt>Thời gian</dt>
+                  <dd>{selected.duration || "—"}</dd>
+                </div>
+                <div>
+                  <dt>Phương tiện</dt>
+                  <dd>{selected.transport || "—"}</dd>
+                </div>
+              </dl>
+              <p className="price">{formatPrice(selected.price)}</p>
+
+              {detailsLoading && (
+                <p className="modal-text">Đang tải thông tin tour, lịch trình...</p>
+              )}
+
+              {selected.intro && (
+                <section>
+                  <h3>Giới thiệu</h3>
+                  {selected.intro.split("\n").map((line, i) => (
+                    <p key={i} className="modal-text">
+                      {line}
+                    </p>
+                  ))}
+                </section>
+              )}
+
+              {(selected.itinerary ?? []).length > 0 && (
+                <section>
+                  <h3>Lịch trình</h3>
+                  {(selected.itinerary ?? []).map((d, i) => (
+                    <details key={i} className="day" open={i === 0}>
+                      <summary>{d.day}</summary>
+                      {d.text.split("\n").map((line, j) => (
+                        <p key={j} className="modal-text">
+                          {line}
+                        </p>
+                      ))}
+                    </details>
+                  ))}
+                </section>
+              )}
+
+              {(selected.notes ?? []).length > 0 && (
+                <section>
+                  <h3>Giá tour bao gồm &amp; lưu ý</h3>
+                  <ul className="modal-notes">
+                    {(selected.notes ?? []).map((n, i) =>
+                      isSectionHeading(n) ? (
+                        <li key={i} className="notes-heading">
+                          {n}
+                        </li>
+                      ) : (
+                        <li key={i}>{n}</li>
+                      )
+                    )}
+                  </ul>
+                </section>
+              )}
+
+              {(selected.itinerary ?? []).length === 0 &&
+                !selected.intro &&
+                !detailsLoading && (
+                <p className="modal-text">
+                  Chưa có lịch trình chi tiết cho tour này. Xem đầy đủ trên trang gốc của
+                  nhà tour.
+                </p>
+              )}
+
+              <div className="actions modal-actions">
+                <a href={selected.url} target="_blank" rel="noopener noreferrer">
+                  Xem tour trên vnexpresstour.com →
+                </a>
+                {selected.programUrl && (
+                  <a href={selected.programUrl} target="_blank" rel="noopener noreferrer">
+                    Tải chương trình ↓
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

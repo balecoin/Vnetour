@@ -1,0 +1,63 @@
+# Tìm tour VNExpress Tour
+
+Webapp tìm kiếm 275 tour của VNExpress Tour (vnexpresstour.com), dữ liệu thu thập ngày
+29/11/2026 — xem thêm trong Google Sheet “VNExpress Tour - Phan tich 29-11-2026”.
+
+- Tìm theo tên tour (gõ không dấu cũng được, vd: `cuu trai cau`)
+- Lọc theo điểm đến, thời gian, khoảng giá; chỉ hiện tour có giá; chỉ Combo
+- Sắp xếp: giá tăng dần / giảm dần / tên A–Z
+- Mỗi tour có link **Xem tour** và link **Tải chương trình** (Google Docs, khi có — 172/275 tour)
+
+## Chạy local
+
+```bash
+npm install
+npm run dev
+```
+
+Mở http://localhost:3000. Không cần Turso: webapp tự dùng dữ liệu kèm theo trong
+`data/tours.json` (275 tour).
+
+Build production:
+
+```bash
+npm run build
+npm start
+```
+
+## Dùng Turso (tùy chọn)
+
+1. Tạo database Turso (miễn phí) tại https://turso.tech — tạo xong sẽ có URL dạng
+   `libsql://ten-db-username.turso.io` và token.
+2. Copy `.env.example` thành `.env.local` và điền:
+   - `TURSO_DATABASE_URL`
+   - `TURSO_AUTH_TOKEN`
+3. Nạp dữ liệu:
+
+```bash
+npm run seed
+# tương đương: node scripts/seed-turso.mjs
+```
+
+Seed tạo bảng `tours` (xem `schema.sql`) và upsert đủ 275 dòng. Khi có env Turso,
+API `/api/tours` sẽ đọc từ Turso thay vì file local.
+
+## Deploy lên Vercel
+
+1. Push code lên GitHub.
+2. Vercel → Add New Project → Import repo GitHub.
+3. Environment Variables: thêm `TURSO_DATABASE_URL` và `TURSO_AUTH_TOKEN`
+   (bỏ trống cả hai vẫn chạy được, dùng dữ liệu local).
+4. Deploy. Không cần cấu hình build gì thêm (`npm run build` mặc định).
+5. Sau khi deploy, nếu dùng Turso thì chạy seed một lần ở máy local
+   (đã trỏ `.env.local` tới Turso) để nạp dữ liệu.
+
+## Cấu trúc
+
+- `data/tours.json` — 275 tour (tên, điểm đến, phương tiện, thời gian, giá, link tour, link chương trình, combo)
+- `app/page.tsx` — giao diện tìm kiếm (lọc phía client)
+- `app/api/tours/route.ts` — API `GET /api/tours` trả `{tours, source, count}`
+- `lib/tours.ts` — đọc Turso nếu có env, ngược lại đọc file local
+- `lib/turso.ts` — client Turso (lazy, null khi chưa cấu hình)
+- `scripts/seed-turso.mjs` — nạp dữ liệu vào Turso
+- `schema.sql` — bảng `tours`

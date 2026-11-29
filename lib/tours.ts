@@ -1,0 +1,62 @@
+import localTours from "../data/tours.json";
+import { getTursoClient } from "./turso";
+
+export type Tour = {
+  stt: number;
+  name: string;
+  destination: string;
+  transport: string;
+  duration: string;
+  price: number | null;
+  priceText: string;
+  url: string;
+  programUrl: string | null;
+  combo: boolean;
+};
+
+export type ToursResult = {
+  tours: Tour[];
+  source: "turso" | "local";
+  count: number;
+};
+
+function normalizeLocal(raw: unknown): Tour[] {
+  const arr = raw as Tour[];
+  return arr.map((t) => ({
+    stt: t.stt,
+    name: t.name ?? "",
+    destination: t.destination ?? "",
+    transport: t.transport ?? "",
+    duration: t.duration ?? "",
+    price: typeof t.price === "number" ? t.price : null,
+    priceText: t.priceText ?? "",
+    url: t.url ?? "",
+    programUrl: t.programUrl ?? null,
+    combo: Boolean(t.combo),
+  }));
+}
+
+/** Nếu có TURSO_DATABASE_URL thì đọc từ Turso, ngược lại dùng data/tours.json kèm theo. */
+export async function loadTours(): Promise<ToursResult> {
+  const db = getTursoClient();
+  if (db) {
+    const res = await db.execute(
+      "SELECT stt, name, destination, transport, duration, price, price_text, url, program_url, combo FROM tours ORDER BY stt ASC"
+    );
+    const tours: Tour[] = res.rows.map((r) => ({
+      stt: Number(r.stt),
+      name: String(r.name ?? ""),
+      destination: String(r.destination ?? ""),
+      transport: String(r.transport ?? ""),
+      duration: String(r.duration ?? ""),
+      price: r.price === null || r.price === undefined ? null : Number(r.price),
+      priceText: String(r.price_text ?? ""),
+      url: String(r.url ?? ""),
+      programUrl: r.program_url ? String(r.program_url) : null,
+      combo: Number(r.combo ?? 0) === 1,
+    }));
+    return { tours, source: "turso", count: tours.length };
+  }
+  const tours = normalizeLocal(localTours);
+  return { tours, source: "local", count: tours.length };
+}

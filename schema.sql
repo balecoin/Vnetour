@@ -8,5 +8,6 @@ CREATE TABLE IF NOT EXISTS tours (
   price_text TEXT,
   url TEXT,
   program_url TEXT,
-  combo INTEGER
+  combo INTEGER,
+  image TEXT
 );

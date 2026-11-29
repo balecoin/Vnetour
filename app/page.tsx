@@ -5,6 +5,20 @@ import type { Tour } from "@/lib/tours";
 
 type SortKey = "price-asc" | "price-desc" | "name-asc";
 
+const PAGE_SIZE = 12;
+
+function pageNumbers(current: number, total: number): (number | "…")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = new Set<number>([1, 2, total - 1, total, current - 1, current, current + 1]);
+  const sorted = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+  const out: (number | "…")[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    if (i > 0 && sorted[i] - sorted[i - 1] > 1) out.push("…");
+    out.push(sorted[i]);
+  }
+  return out;
+}
+
 function normalize(s: string): string {
   return s
     .normalize("NFD")
@@ -38,6 +52,7 @@ export default function Home() {
   const [onlyPriced, setOnlyPriced] = useState(false);
   const [onlyCombo, setOnlyCombo] = useState(false);
   const [sort, setSort] = useState<SortKey>("price-asc");
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     fetch("/api/tours")
@@ -90,6 +105,20 @@ export default function Home() {
     return list;
   }, [tours, query, destination, duration, minPrice, maxPrice, onlyPriced, onlyCombo, sort]);
 
+  // Đổi bộ lọc / sắp xếp thì về trang 1.
+  useEffect(() => {
+    setPage(1);
+  }, [query, destination, duration, minPrice, maxPrice, onlyPriced, onlyCombo, sort]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageTours = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  function goToPage(p: number) {
+    setPage(Math.min(Math.max(1, p), totalPages));
+    document.getElementById("list")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   function resetFilters() {
     setQuery("");
     setDestination("");
@@ -104,14 +133,21 @@ export default function Home() {
   return (
     <main className="container">
       <header>
-        <h1>Tìm tour VNExpress Tour</h1>
+        <nav className="topnav" aria-label="Điều hướng chính">
+          <a href="#top" className="brand">
+            VNExpress Tour
+          </a>
+          <a href="#filters">Tìm tour</a>
+          <a href="#list">Danh sách tour</a>
+        </nav>
+        <h1 id="top">Tìm tour VNExpress Tour</h1>
         <p className="subtitle">
           275 tour từ vnexpresstour.com — dữ liệu ngày 29/11/2026.{" "}
           {source === "turso" ? "Nguồn dữ liệu: Turso." : "Nguồn dữ liệu: file kèm theo."}
         </p>
       </header>
 
-      <section className="filters">
+      <section className="filters" id="filters">
         <input
           className="search"
           type="search"
@@ -199,16 +235,29 @@ export default function Home() {
           ? "Đang tải danh sách tour..."
           : error
             ? error
-            : `Tìm thấy ${filtered.length} / ${tours.length} tour`}
+            : `Tìm thấy ${filtered.length} / ${tours.length} tour — Trang ${safePage}/${totalPages}`}
       </p>
 
       {!loading && !error && filtered.length === 0 && (
         <p className="empty">Không tìm thấy tour nào phù hợp. Thử nới rộng bộ lọc.</p>
       )}
 
-      <section className="grid">
-        {filtered.map((t) => (
+      <section className="grid" id="list">
+        {pageTours.map((t) => (
           <article key={t.stt} className="card">
+            <div className="thumb">
+              <span className="thumb-fallback">{t.destination || "VNExpress Tour"}</span>
+              {t.image && (
+                <img
+                  src={t.image}
+                  alt={t.name}
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+              )}
+            </div>
             <div className="badges">
               {t.combo && <span className="badge combo">COMBO</span>}
               {t.price === null && <span className="badge contact">Liên hệ báo giá</span>}
@@ -242,6 +291,51 @@ export default function Home() {
           </article>
         ))}
       </section>
+
+      {!loading && !error && filtered.length > 0 && (
+        <nav className="pagination" aria-label="Phân trang danh sách tour">
+          <button
+            type="button"
+            className="page-btn"
+            disabled={safePage <= 1}
+            onClick={() => goToPage(safePage - 1)}
+          >
+            ← Trước
+          </button>
+          {pageNumbers(safePage, totalPages).map((p, i) =>
+            p === "…" ? (
+              <span key={`gap-${i}`} className="page-gap">
+                …
+              </span>
+            ) : (
+              <button
+                key={p}
+                type="button"
+                className={`page-btn${p === safePage ? " active" : ""}`}
+                aria-current={p === safePage ? "page" : undefined}
+                onClick={() => goToPage(p)}
+              >
+                {p}
+              </button>
+            )
+          )}
+          <button
+            type="button"
+            className="page-btn"
+            disabled={safePage >= totalPages}
+            onClick={() => goToPage(safePage + 1)}
+          >
+            Sau →
+          </button>
+          <span className="page-info">
+            Trang {safePage}/{totalPages} ·{" "}
+            {filtered.length === 0
+              ? "0"
+              : `${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(safePage * PAGE_SIZE, filtered.length)}`}{" "}
+            / {filtered.length} tour
+          </span>
+        </nav>
+      )}
 
       <footer>
         Dữ liệu: vnexpresstour.com (29/11/2026) — Google Sheet “VNExpress Tour - Phan tich

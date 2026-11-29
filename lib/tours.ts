@@ -12,6 +12,7 @@ export type Tour = {
   url: string;
   programUrl: string | null;
   combo: boolean;
+  image: string | null;
 };
 
 export type ToursResult = {
@@ -33,6 +34,7 @@ function normalizeLocal(raw: unknown): Tour[] {
     url: t.url ?? "",
     programUrl: t.programUrl ?? null,
     combo: Boolean(t.combo),
+    image: typeof t.image === "string" && t.image ? t.image : null,
   }));
 }
 
@@ -41,7 +43,7 @@ export async function loadTours(): Promise<ToursResult> {
   const db = getTursoClient();
   if (db) {
     const res = await db.execute(
-      "SELECT stt, name, destination, transport, duration, price, price_text, url, program_url, combo FROM tours ORDER BY stt ASC"
+      "SELECT stt, name, destination, transport, duration, price, price_text, url, program_url, combo, image FROM tours ORDER BY stt ASC"
     );
     const tours: Tour[] = res.rows.map((r) => ({
       stt: Number(r.stt),
@@ -54,6 +56,7 @@ export async function loadTours(): Promise<ToursResult> {
       url: String(r.url ?? ""),
       programUrl: r.program_url ? String(r.program_url) : null,
       combo: Number(r.combo ?? 0) === 1,
+      image: r.image ? String(r.image) : null,
     }));
     return { tours, source: "turso", count: tours.length };
   }

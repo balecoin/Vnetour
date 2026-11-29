@@ -22,12 +22,13 @@ await db.executeMultiple(schema);
 console.log(`Da tao bang tours. Nap ${tours.length} tour...`);
 
 const upsert = `INSERT INTO tours
-  (stt, name, destination, transport, duration, price, price_text, url, program_url, combo)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  (stt, name, destination, transport, duration, price, price_text, url, program_url, combo, image)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT(stt) DO UPDATE SET
     name=excluded.name, destination=excluded.destination, transport=excluded.transport,
     duration=excluded.duration, price=excluded.price, price_text=excluded.price_text,
-    url=excluded.url, program_url=excluded.program_url, combo=excluded.combo`;
+    url=excluded.url, program_url=excluded.program_url, combo=excluded.combo,
+    image=excluded.image`;
 
 const CHUNK = 25;
 for (let i = 0; i < tours.length; i += CHUNK) {
@@ -46,6 +47,7 @@ for (let i = 0; i < tours.length; i += CHUNK) {
         t.url ?? "",
         t.programUrl ?? null,
         t.combo ? 1 : 0,
+        t.image ?? null,
       ],
     }))
   );

@@ -58,10 +58,15 @@ export default function Home() {
   const [detailsLoading, setDetailsLoading] = useState(false);
 
   // Mở popup và tải chi tiết (giới thiệu, lịch trình, lưu ý) khi chưa có trong bộ nhớ.
+  // Lưu ý: tour trong danh sách không có chi tiết, nên khi mở lại tour đã tải
+  // phải gộp dữ liệu đã lưu vào, nếu không popup sẽ trống.
   async function openTour(t: Tour) {
+    const cached = detailsCache[t.stt];
+    if (cached) {
+      setSelected({ ...t, ...cached });
+      return;
+    }
     setSelected(t);
-    if (detailsCache[t.stt]) return;
-    setDetailsLoading(true);
     try {
       const r = await fetch(`/api/tours/${t.stt}`);
       const d = await r.json();

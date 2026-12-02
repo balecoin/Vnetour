@@ -39,7 +39,9 @@ npm run seed
 # tương đương: node scripts/seed-turso.mjs
 ```
 
-Seed tạo bảng `tours` (xem `schema.sql`) và upsert đủ 275 dòng. Khi có env Turso,
+Seed tạo bảng `tours` (xem `schema.sql`) và upsert đủ 275 dòng, gồm cả phần chi tiết
+(`code`, `intro`, `itinerary`, `notes`) nên popup hiển thị đầy đủ như khi dùng file local.
+Database đã tạo trước đó sẽ được `ALTER TABLE` bổ sung cột mới. Khi có env Turso,
 API `/api/tours` sẽ đọc từ Turso thay vì file local.
 
 ## Deploy lên Vercel
@@ -57,7 +59,8 @@ API `/api/tours` sẽ đọc từ Turso thay vì file local.
 - `data/tours.json` — 275 tour (tên, điểm đến, phương tiện, thời gian, giá, link tour, link chương trình, combo)
 - `app/page.tsx` — giao diện tìm kiếm (lọc phía client)
 - `app/api/tours/route.ts` — API `GET /api/tours` trả `{tours, source, count}`
-- `lib/tours.ts` — đọc Turso nếu có env, ngược lại đọc file local
+- `app/api/tours/[stt]/route.ts` — API `GET /api/tours/:stt` trả chi tiết 1 tour
+- `lib/tours.ts` — đọc Turso nếu có env, ngược lại đọc file local (`loadTours()` cho danh sách, `loadTour(stt)` cho chi tiết)
 - `lib/turso.ts` — client Turso (lazy, null khi chưa cấu hình)
 - `scripts/seed-turso.mjs` — nạp dữ liệu vào Turso
 - `schema.sql` — bảng `tours`

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { loadTours } from "@/lib/tours";
+import { loadTour } from "@/lib/tours";
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +14,7 @@ export async function GET(
     return NextResponse.json({ error: "stt khong hop le" }, { status: 400 });
   }
   try {
-    const result = await loadTours();
-    const tour = result.tours.find((t) => t.stt === num);
+    const tour = await loadTour(num);
     if (!tour) {
       return NextResponse.json({ error: "Khong tim thay tour" }, { status: 404 });
     }

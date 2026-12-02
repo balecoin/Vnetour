@@ -97,6 +97,7 @@ export default function Home() {
       return;
     }
     setSelected(t);
+    setDetailsLoading(true);
     try {
       const r = await fetch(`/api/tours/${t.stt}`);
       const d = await r.json();

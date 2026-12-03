@@ -64,3 +64,24 @@ API `/api/tours` sẽ đọc từ Turso thay vì file local.
 - `lib/turso.ts` — client Turso (lazy, null khi chưa cấu hình)
 - `scripts/seed-turso.mjs` — nạp dữ liệu vào Turso
 - `schema.sql` — bảng `tours`
+
+## Trang quản trị (/login, /admin)
+
+Đăng nhập bằng Google, chỉ admin `balv.th@gmail.com` mới vào được `/admin`
+(tài khoản Google khác bị từ chối). Cách cấu hình:
+
+1. Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID
+   (Web application). Authorized redirect URI:
+   - `http://localhost:3000/api/auth/callback` (chạy local)
+   - `https://<miền của bạn>/api/auth/callback` (production)
+2. Điền vào `.env.local` / Vercel Environment Variables:
+   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`
+   (chuỗi ngẫu nhiên dài để ký cookie phiên), `ADMIN_EMAIL=balv.th@gmail.com`,
+   và `NEXT_PUBLIC_APP_URL` = địa chỉ gốc của web khi deploy.
+3. Mở `/login` → Đăng nhập bằng Google → chuyển tới `/admin`
+   (thống kê tour, nguồn dữ liệu). Phiên đăng nhập giữ 7 ngày, đăng xuất ở /admin.
+
+- `lib/auth.ts` — session cookie ký HMAC, kiểm tra đúng email admin
+- `app/api/auth/google/route.ts` — bắt đầu đăng nhập Google
+- `app/api/auth/callback/route.ts` — nhận kết quả từ Google, cấp phiên nếu đúng admin
+- `app/api/auth/logout/route.ts` — đăng xuất

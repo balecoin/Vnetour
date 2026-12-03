@@ -518,9 +518,72 @@ export default function Home() {
         </nav>
       )}
 
-      <footer>
-        Dữ liệu: vnexpresstour.com (29/11/2026) — Google Sheet “VNExpress Tour - Phan tich
-        29-11-2026”. Giá trên web là giá hiển thị, liên hệ nhà tour để báo giá chính xác.
+      <footer className="site-footer">
+        <div className="footer-grid">
+          <div className="footer-col footer-brand">
+            <a href="#top" className="footer-logo">
+              <img src="/icon.svg" alt="Logo VNExpress Tour" width={44} height={44} />
+              <span>VNExpress Tour</span>
+            </a>
+            <p>
+              Tìm kiếm 275 tour từ vnexpresstour.com theo điểm đến, thời gian và
+              giá — dữ liệu cập nhật ngày 29/11/2026.
+            </p>
+            <p>
+              Nguồn dữ liệu:{" "}
+              {source === "turso" ? "Turso" : "file kèm theo (data/tours.json)"}
+            </p>
+          </div>
+
+          <nav className="footer-col" aria-label="Khám phá">
+            <h3>Khám phá</h3>
+            <ul>
+              <li>
+                <a href="#filters">Tìm tour</a>
+              </li>
+              <li>
+                <a href="#list">Danh sách tour</a>
+              </li>
+              <li>
+                <a href="#top">Về đầu trang</a>
+              </li>
+              <li>
+                <a href="/login">Đăng nhập quản trị</a>
+              </li>
+            </ul>
+          </nav>
+
+          <nav className="footer-col" aria-label="Thông tin và hỗ trợ">
+            <h3>Thông tin &amp; hỗ trợ</h3>
+            <ul>
+              <li>
+                <a
+                  href="https://vnexpresstour.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Website nhà tour gốc
+                </a>
+              </li>
+              <li>
+                <a href="/admin">Trang quản trị</a>
+              </li>
+              <li>
+                <a href="#list">Combo &amp; tour có giá</a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+
+        <div className="footer-bottom">
+          <p>
+            © 2026 VNExpress Tour — Dữ liệu: vnexpresstour.com (29/11/2026),
+            Google Sheet “VNExpress Tour - Phan tich 29-11-2026”.
+          </p>
+          <p>
+            Giá trên web là giá hiển thị, liên hệ nhà tour để báo giá chính xác.
+          </p>
+        </div>
       </footer>
 
       {selected && (

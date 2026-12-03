@@ -242,13 +242,6 @@ export default function Home() {
   return (
     <main className="container">
       <header>
-        <nav className="topnav" aria-label="Điều hướng chính">
-          <a href="#top" className="brand">
-            VNExpress Tour
-          </a>
-          <a href="#filters">Tìm tour</a>
-          <a href="#list">Danh sách tour</a>
-        </nav>
         <section className="hero" aria-label="Ảnh du lịch nổi bật">
           {BANNERS.map((b, i) => (
             <img

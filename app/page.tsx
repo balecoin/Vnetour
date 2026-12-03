@@ -344,9 +344,6 @@ export default function Home() {
                   }}
                 />
               )}
-              <span className="thumb-info" aria-hidden="true">
-                <IconInfo />
-              </span>
             </div>
             <div className="badges">
               {t.combo && <span className="badge combo">COMBO</span>}

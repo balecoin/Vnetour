@@ -68,6 +68,27 @@ function IconDownload() {
   );
 }
 
+const BANNERS = [
+  {
+    src: "/banner/banner-1.jpg",
+    alt: "Vịnh Hạ Long lúc bình minh",
+    caption: "Vịnh Hạ Long",
+    sub: "Di sản thiên nhiên thế giới",
+  },
+  {
+    src: "/banner/banner-2.jpg",
+    alt: "Phố cổ Hội An lúc hoàng hôn với đèn lồng bên sông Hoài",
+    caption: "Phố cổ Hội An",
+    sub: "Đèn lồng rực rỡ bên sông Hoài",
+  },
+  {
+    src: "/banner/banner-3.jpg",
+    alt: "Ruộng bậc thang Sa Pa mùa lúa chín",
+    caption: "Sa Pa",
+    sub: "Ruộng bậc thang mùa lúa chín vàng",
+  },
+];
+
 export default function Home() {
   const [tours, setTours] = useState<Tour[]>([]);
   const [source, setSource] = useState<string>("");
@@ -86,6 +107,16 @@ export default function Home() {
   const [selected, setSelected] = useState<Tour | null>(null);
   const [detailsCache, setDetailsCache] = useState<Record<number, Tour>>({});
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [slide, setSlide] = useState(0);
+
+  // Banner TOP tự chuyển ảnh mỗi 5 giây.
+  useEffect(() => {
+    const id = setInterval(
+      () => setSlide((s) => (s + 1) % BANNERS.length),
+      5000
+    );
+    return () => clearInterval(id);
+  }, []);
 
   // Mở popup và tải chi tiết (giới thiệu, lịch trình, lưu ý) khi chưa có trong bộ nhớ.
   // Lưu ý: tour trong danh sách không có chi tiết, nên khi mở lại tour đã tải
@@ -218,11 +249,58 @@ export default function Home() {
           <a href="#filters">Tìm tour</a>
           <a href="#list">Danh sách tour</a>
         </nav>
-        <h1 id="top">Tìm tour VNExpress Tour</h1>
-        <p className="subtitle">
-          275 tour từ vnexpresstour.com — dữ liệu ngày 29/11/2026.{" "}
-          {source === "turso" ? "Nguồn dữ liệu: Turso." : "Nguồn dữ liệu: file kèm theo."}
-        </p>
+        <section className="hero" aria-label="Ảnh du lịch nổi bật">
+          {BANNERS.map((b, i) => (
+            <img
+              key={b.src}
+              src={b.src}
+              alt={b.alt}
+              className={`hero-img${i === slide ? " active" : ""}`}
+              loading={i === 0 ? "eager" : "lazy"}
+            />
+          ))}
+          <div className="hero-overlay">
+            <h1 id="top">Tìm tour VNExpress Tour</h1>
+            <p className="hero-sub">
+              275 tour từ vnexpresstour.com — dữ liệu ngày 29/11/2026.{" "}
+              {source === "turso"
+                ? "Nguồn dữ liệu: Turso."
+                : "Nguồn dữ liệu: file kèm theo."}
+            </p>
+            <p className="hero-caption">
+              {BANNERS[slide].caption} — {BANNERS[slide].sub}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="hero-nav prev"
+            aria-label="Ảnh trước"
+            onClick={() =>
+              setSlide((s) => (s - 1 + BANNERS.length) % BANNERS.length)
+            }
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            className="hero-nav next"
+            aria-label="Ảnh sau"
+            onClick={() => setSlide((s) => (s + 1) % BANNERS.length)}
+          >
+            ›
+          </button>
+          <div className="hero-dots">
+            {BANNERS.map((b, i) => (
+              <button
+                key={b.src}
+                type="button"
+                className={`dot${i === slide ? " active" : ""}`}
+                aria-label={`Xem ảnh ${b.caption}`}
+                onClick={() => setSlide(i)}
+              />
+            ))}
+          </div>
+        </section>
       </header>
 
       <section className="filters" id="filters">
